@@ -421,10 +421,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await _list_devices_internal()
         data = store.get_data()
 
-        for device_id in data["devices"]:
+        for device_id, stored in data["devices"].items():
             if device_id == "_meta":
                 continue
-            await _sync_device_internal(device_id)
+            try:
+                await _sync_device_internal(device_id)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning(
+                    "Sync failed for device %s (%s): %s",
+                    stored.get("name", device_id),
+                    device_id,
+                    err,
+                )
+                await store.async_update_device_partial(
+                    device_id,
+                    {"available": False, "last_error": str(err)},
+                )
 
     async def get_schedules(call: ServiceCall) -> None:
         device_id = call.data["device_id"]

@@ -20,6 +20,9 @@ def get_device_ip(hass: HomeAssistant, device_id: str) -> str | None:
         if not entry:
             continue
 
+        if entry.domain != "shelly":
+            continue
+
         host = entry.data.get("host")
         if host:
             return host
